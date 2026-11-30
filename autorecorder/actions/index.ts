@@ -27,7 +27,8 @@ export const ACTION_MAP: Record<string, PageActionHandler> = {
   voice: runVoiceMicAction, // spoken through the fake mic (fakeMicWav)
   // generative UI pages
   'components-state-actions': runGenuiAction, // #3
-  components: runGenuiAction, // ✅: surface renders
+  // ✅: answers with a surface only (no assistant text), so the keyboard take's surface-as-reply check.
+  components: runKeyboardSendAction,
   a2ui: runA2uiDynamicAction, // #4
   'a2ui-dynamic': runA2uiDynamicAction, // #5
   'rendering-in-app': runRenderingInAppAction, // harness route with agent="openai_agent"
@@ -51,6 +52,9 @@ export const ACTION_MAP: Record<string, PageActionHandler> = {
   'state-rendering': runDocumentStreamAction,
   'mcp-apps': runPromptOrError,
   'tool-based': runPromptOrError,
+  // The slot markers' copy badges are <button>s labelled "Input.SendButton", which the shared
+  // chatSubmit selector (button:has-text("Send")) matched: the recorder clicked the badge, not send.
+  slots: runKeyboardSendAction,
   // Scripted takes (agent-config selects, multimodal attach) override the entries above.
   ...SCRIPTED,
 };

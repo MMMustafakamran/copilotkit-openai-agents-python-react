@@ -204,7 +204,14 @@ const promptOrError: PageActionHandler = async (page, config, root, ctx) => {
     ctx.fail('The run failed with an error banner (see the details shown in the clip).');
     return;
   }
-  void checkpoint('reply', 'agent reply rendered', lastReply(page));
+  // MCP Apps answer with the app's iframe and often no assistant text: a sized, visible frame
+  // counts as the reply too (polled a few seconds while it loads).
+  let frame: string | null = null;
+  for (let i = 0; i < 10 && !frame && !(await lastReply(page)()); i++) {
+    frame = await frameShown(page);
+    if (!frame) await sleep(1000);
+  }
+  void checkpoint('reply', 'agent reply rendered', async () => (await lastReply(page)()) ?? (await frameShown(page)));
   await sleep(2500);
 };
 
@@ -278,16 +285,53 @@ const keyboardSend: PageActionHandler = async (page, config, _root, ctx) => {
     return;
   }
   // A reply is either assistant text or a new generative-UI surface; record both.
-  void checkpoint('reply', 'agent reply rendered', lastReply(page), { ok: () => errored === false });
+  void checkpoint('reply', 'agent reply rendered', lastReply(page), { ok: (seen) => errored === false || seen !== null });
   // Only the Components pages render a surface. Hashbrown / JSON Render draw inside the assistant
   // message and the threads / shared-state pages render none, so a surface check there always
   // failed.
-  if (RENDERS_SURFACE(config.id)) void checkpoint('surface', 'generative-UI surface rendered', async () => {
-    const n = await page.evaluate(() => document.querySelectorAll('[data-generative-ui-surface], .a2ui-surface').length).catch(() => 0);
-    return n > surfacesBefore ? `${n - surfacesBefore} new surface(s)` : null;
+  // Labelled 'genui', not 'surface': core's surface check skips a surface whose own box has no size
+  // (CopilotKit's surface root is a zero-size wrapper), so it called every rendered card empty.
+  // The check here is as strict: a new surface counts only with visible text or sized media inside.
+  if (RENDERS_SURFACE(config.id)) void checkpoint('genui', 'generative-UI surface rendered with visible content', async () => {
+    const s = await newSurfacesShown(page, surfacesBefore);
+    return s.added > 0 && s.shown > 0 ? `${s.added} new surface(s), ${s.shown} with visible content (root box ${s.rootBox})` : null;
   });
   await sleep(2500);
 };
+
+/**
+ * New generative-UI surfaces since `before` and how many of them show something: visible text, or a
+ * sized svg / canvas / img / button / input / iframe inside. Read-only. `rootBox` is the first new
+ * surface's own size, logged to show why core's box-based check misses these.
+ */
+async function newSurfacesShown(page: Page, before: number): Promise<{ added: number; shown: number; rootBox: string }> {
+  return page.evaluate(({ sel, n }) => {
+    const fresh = Array.from(document.querySelectorAll(sel)).slice(n);
+    const shown = fresh.filter((el) => {
+      if (((el as HTMLElement).innerText || '').trim()) return true;
+      return Array.from(el.querySelectorAll('svg, canvas, img, button, input, iframe')).some((m) => {
+        const r = m.getBoundingClientRect();
+        return r.width * r.height >= 100;
+      });
+    }).length;
+    const r = fresh[0]?.getBoundingClientRect();
+    return { added: fresh.length, shown, rootBox: r ? `${Math.round(r.width)}x${Math.round(r.height)}` : '-' };
+  }, { sel: '[data-generative-ui-surface], .a2ui-surface', n: before }).catch(() => ({ added: 0, shown: 0, rootBox: '-' }));
+}
+
+/** A visible, sized iframe (an MCP app's widget) on the page; null when there is none. Read-only. */
+async function frameShown(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    for (const f of Array.from(document.querySelectorAll('iframe'))) {
+      const r = f.getBoundingClientRect();
+      const cs = getComputedStyle(f);
+      if (r.width >= 200 && r.height >= 100 && cs.visibility !== 'hidden' && cs.display !== 'none') {
+        return `app frame rendered (${Math.round(r.width)}x${Math.round(r.height)})`;
+      }
+    }
+    return null;
+  }).catch(() => null);
+}
 export const runKeyboardSendAction: PageActionHandler = keyboardSend;
 // ---------------------------------------------------------------------------------------------
 // Scripted takes: pages whose feature only shows after an interaction (change a setting, attach a

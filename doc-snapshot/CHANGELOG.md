@@ -110,3 +110,8 @@ What each `drift.mjs --sync` took into the snapshot (newest first).
 ## 2026-11-17 (nav)
 
 - sidebar: baseline saved (106 pages)
+
+## 2026-11-30 (generative-ui/mcp-apps, inspector)
+
+- generative-ui/mcp-apps: HIGH code, structure (+43 / -0)
+- inspector: LOW prose (+1 / -1)
