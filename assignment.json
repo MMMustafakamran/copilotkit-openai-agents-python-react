@@ -4,12 +4,12 @@
  "repo": "openai-agents-python-react",
  "docBase": "https://docs.copilotkit.ai/openai-agents-python/",
  "versions": {
-  "@copilotkit/react-core": "1.90.0",
-  "@copilotkit/runtime": "1.90.0",
+  "@copilotkit/react-core": "1.90.2",
+  "@copilotkit/runtime": "1.90.2",
   "@ag-ui/client": "1.0.5",
   "next": "16.4.5",
   "react": "19.3.0",
-  "openai-agents": "0.25.0",
+  "openai-agents": "0.26.0",
   "ag-ui-openai-agents": "0.2.0"
  },
  "testedContext": {

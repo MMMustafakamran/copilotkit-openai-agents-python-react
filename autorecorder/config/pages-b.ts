@@ -146,7 +146,7 @@ export const PAGES_B = [
     id: 'components-standard-catalog', name: 'Generative UI - Components: Standard catalog', videoName: 'ComponentsStandardCatalog',
     docPath: 'generative-ui/components/standard-catalog', route: 'generative-ui/components-sub/standard-catalog',
     ideFile: 'frontend/app/generative-ui/components-sub/standard-catalog/page.tsx', startLine: 1, endLine: 20,
-    prompt: "Show a table of three plans with their price and seats, and a bar chart of the prices.",
+    prompt: "Show a table of three plans, Starter 19 dollars 3 seats, Growth 49 dollars 10 seats, Business 99 dollars 25 seats, and a bar chart of the prices. No questions.",
     timeouts: { replyStartMs: 180000, replyStreamMs: 180000 },
   },
   {
