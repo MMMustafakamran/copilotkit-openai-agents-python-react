@@ -29,3 +29,4 @@ frontend/VERSIONS.md
 logs/
 __pycache__/
 *.pyc
+out/
