@@ -292,6 +292,11 @@ const keyboardSend: PageActionHandler = async (page, config, _root, ctx) => {
   // Labelled 'genui', not 'surface': core's surface check skips a surface whose own box has no size
   // (CopilotKit's surface root is a zero-size wrapper), so it called every rendered card empty.
   // The check here is as strict: a new surface counts only with visible text or sized media inside.
+  // The reply text can finish before the surface paints: give the surface up to 30 s, as a person
+  // would wait, before checking it.
+  if (RENDERS_SURFACE(config.id)) {
+    for (let i = 0; i < 30 && (await newSurfacesShown(page, surfacesBefore)).shown === 0; i++) await sleep(1000);
+  }
   if (RENDERS_SURFACE(config.id)) void checkpoint('genui', 'generative-UI surface rendered with visible content', async () => {
     const s = await newSurfacesShown(page, surfacesBefore);
     return s.added > 0 && s.shown > 0 ? `${s.added} new surface(s), ${s.shown} with visible content (root box ${s.rootBox})` : null;
